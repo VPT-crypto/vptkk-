@@ -53,7 +53,6 @@ A website that aggregates **Custom ROMs**, **Custom Kernels**, **TWRP Recoveries
 ## 📬 Contact
 
 - GitHub: [@VPT-crypto](https://github.com/VPT-crypto)
-- Email: `vuphutrong942012@gmail.com`
 
 ---
 
