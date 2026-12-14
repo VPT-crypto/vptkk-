@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>vpt.kk - ROM, Kernel & TWRP Hub</title>
+    <style>
+        :root {
+            --bg-dark: #050811;
+            --bg-card: rgba(15, 23, 42, 0.74);
+            --accent: #00ffcc;
+            --accent-dim: rgba(0, 255, 204, 0.14);
+            --accent-glow: rgba(0, 255, 204, 0.42);
+            --secondary: #3b82f6;
+            --purple: #8b5cf6;
+            --xda: #ff6600;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.08);
+            --radius: 18px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-dark); color: var(--text); overflow-x: hidden; min-height: 100vh; line-height: 1.5; }
+
+        #particleCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; }
+
+        .aurora-bg {
+            position: fixed; inset: 0; z-index: -3; overflow: hidden; pointer-events: none;
+            background:
+                radial-gradient(circle at 12% 18%, rgba(0, 255, 204, 0.09), transparent 42%),
+                radial-gradient(circle at 88% 22%, rgba(139, 92, 246, 0.11), transparent 46%),
+                radial-gradient(circle at 50% 88%, rgba(59, 130, 246, 0.09), transparent 45%);
+        }
+        .aurora-blob { position: absolute; width: 520px; height: 520px; border-radius: 50%; filter: blur(95px); opacity: 0.24; animation: floatBlob 18s ease-in-out infinite alternate; }
+        .aurora-blob.one { background: var(--accent); top: -140px; left: -120px; }
+        .aurora-blob.two { background: var(--purple); bottom: -160px; right: -120px; animation-delay: -6s; }
+        .aurora-blob.three { background: var(--secondary); top: 42%; left: 55%; width: 360px; height: 360px; animation-delay: -11s; }
+        @keyframes floatBlob {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(45px, -35px) scale(1.14); }
+            100% { transform: translate(-35px, 40px) scale(0.94); }
+        }
+
+        .cyber-grid {
+            position: fixed; inset: 0; z-index: -3;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+            background-size: 46px 46px;
+            mask-image: radial-gradient(ellipse at center, black 35%, transparent 90%);
+            pointer-events: none;
+        }
+
+        /* Navbar */
+        .navbar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 14px 40px; background: rgba(5, 8, 17, 0.8); backdrop-filter: blur(18px);
+            position: fixed; width: 100%; top: 0; z-index: 100;
+            border-bottom: 1px solid rgba(0, 255, 204, 0.16); transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+        .navbar.scrolled { background: rgba(5, 8, 17, 0.96); box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55); }
+
+        .logo-wrap { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .logo {
+            font-size: 25px; font-weight: 900; letter-spacing: 1px;
+            background: linear-gradient(90deg, #00ffcc, #3b82f6, #a855f7, #00ffcc); background-size: 250% auto;
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            animation: shimmerText 4.5s linear infinite;
+        }
+        @keyframes shimmerText { to { background-position: 250% center; } }
+        .nav-tag { font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(0, 255, 204, 0.3); background: rgba(0, 255, 204, 0.08); color: var(--accent); }
+
+        .nav-right { display: flex; align-items: center; gap: 20px; }
+        .nav-links { list-style: none; display: flex; gap: 20px; align-items: center; }
+        .nav-links a, .nav-links button {
+            text-decoration: none; color: #cbd5e1; font-weight: 500; font-size: 0.9rem;
+            background: transparent; border: none; cursor: pointer; position: relative; transition: color 0.25s ease;
+        }
+        .nav-links a:hover, .nav-links button:hover { color: var(--accent); }
+
+        .btn-feedback {
+            display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px;
+            border: 1px solid rgba(0, 255, 204, 0.45);
+            background: linear-gradient(135deg, rgba(0, 255, 204, 0.14), rgba(59, 130, 246, 0.14));
+            color: var(--accent); font-weight: 700; font-size: 0.85rem; cursor: pointer;
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .btn-feedback:hover { background: var(--accent); color: #000; box-shadow: 0 0 24px var(--accent-glow); transform: translateY(-2px) scale(1.03); }
+
+        /* Hero */
+        .hero { padding: 130px 20px 42px; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 1000px; margin: 0 auto; }
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 8px; padding: 6px 15px; border-radius: 999px;
+            background: rgba(0, 255, 204, 0.08); border: 1px solid rgba(0, 255, 204, 0.28);
+            color: var(--accent); font-size: 0.8rem; font-weight: 600; margin-bottom: 18px; animation: fadeDown 0.6s ease both;
+        }
+        .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: pulseDot 1.5s infinite; }
+        @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.6); opacity: 0.45; } }
+
+        .hero-title { font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 900; line-height: 1.12; margin-bottom: 14px; animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both; }
+        .hero-title .highlight { color: var(--accent); text-shadow: 0 0 32px rgba(0, 255, 204, 0.45); }
+        .hero-subtitle { font-size: 1.02rem; color: var(--text-muted); max-width: 760px; margin-bottom: 28px; animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both; }
+
+        .stats-row { display: grid; grid-template-columns: repeat(4, minmax(110px, 1fr)); gap: 14px; width: 100%; max-width: 760px; margin-bottom: 16px; animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both; }
+        .stat-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 15px 12px; backdrop-filter: blur(12px); transition: transform 0.3s ease, border-color 0.3s ease; }
+        .stat-box:hover { transform: translateY(-5px); border-color: rgba(0, 255, 204, 0.42); }
+        .stat-num { font-size: 1.65rem; font-weight: 800; color: var(--accent); display: block; }
+        .stat-label { font-size: 0.74rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+
+        .container { max-width: 1260px; margin: 0 auto; padding: 0 28px 80px; transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, filter 0.35s ease; }
+        .container.blurred { transform: scale(0.96); opacity: 0.35; filter: blur(6px); }
+
+        /* Admin Toolbar (Local Owner Only) */
+        .admin-toolbar { display: none; background: linear-gradient(135deg, rgba(0, 255, 204, 0.12), rgba(59, 130, 246, 0.12)); border: 1px solid rgba(0, 255, 204, 0.35); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px; }
+        .admin-toolbar.visible { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
+        .admin-toolbar-info h3 { font-size: 0.98rem; color: var(--accent); }
+        .admin-toolbar-info p { font-size: 0.8rem; color: #cbd5e1; margin-top: 2px; }
+        .admin-toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        /* Search & Filter */
+        .controls-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px; backdrop-filter: blur(14px); display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+        .search-box { flex: 1 1 300px; position: relative; }
+        .search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+        .search-input { width: 100%; padding: 11px 38px 11px 42px; border-radius: 12px; border: 1px solid var(--border); background: rgba(5, 8, 17, 0.8); color: var(--text); font-size: 0.92rem; outline: none; transition: border-color 0.25s ease; }
+        .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 255, 204, 0.14); }
+        .search-clear { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; display: none; padding: 4px; }
+        .search-clear.visible { display: block; }
+        .filter-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+        .filter-chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.03); color: var(--text-muted); font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.22s ease; }
+        .filter-chip:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.24); }
+        .filter-chip.active { background: var(--accent-dim); color: var(--accent); border-color: rgba(0, 255, 204, 0.45); }
+
+        /* Brand & Series Tabs */
+        .brand-tabs { display: flex; gap: 12px; justify-content: center; margin-bottom: 22px; flex-wrap: wrap; }
+        .brand-tab { display: inline-flex; align-items: center; gap: 8px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted); padding: 12px 24px; border-radius: 999px; cursor: pointer; font-weight: 700; font-size: 0.95rem; transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+        .brand-tab:hover { color: var(--text); border-color: rgba(0, 255, 204, 0.42); transform: translateY(-3px); }
+        .brand-tab.active { background: var(--accent); color: #000; border-color: var(--accent); box-shadow: 0 0 26px var(--accent-glow); transform: translateY(-3px) scale(1.04); }
+        .brand-count { font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.18); }
+
+        .series-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+        .series-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
+        .series-tab { background: rgba(15, 23, 42, 0.78); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 18px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 0.85rem; transition: all 0.25s ease; }
+        .series-tab:hover { color: var(--text); border-color: rgba(0, 255, 204, 0.38); transform: translateY(-2px); }
+        .series-tab.active { background: var(--accent); color: #000; border-color: var(--accent); box-shadow: 0 0 16px rgba(0, 255, 204, 0.32); }
+
+        .btn-add-device { display: none; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 12px; border: 1px dashed rgba(0, 255, 204, 0.65); background: rgba(0, 255, 204, 0.12); color: var(--accent); font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+        .btn-add-device.visible { display: inline-flex; }
+
+        .vpn-note { background: rgba(245, 158, 11, 0.09); border: 1px solid rgba(245, 158, 11, 0.26); border-left: 4px solid var(--warning); padding: 11px 16px; border-radius: 12px; color: #fcd34d; font-size: 0.84rem; margin-bottom: 22px; display: flex; align-items: center; gap: 10px; }
+
+        /* Devices Grid & Cards */
+        .devices-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(355px, 1fr)); gap: 20px; perspective: 1200px; }
+        .device-block {
+            position: relative; background: var(--bg-card); border-radius: 18px; padding: 20px; border: 1px solid var(--border);
+            backdrop-filter: blur(14px); overflow: hidden; transform-style: preserve-3d;
+            transition: transform 0.22s ease-out, border-color 0.3s ease, box-shadow 0.3s ease;
+            animation: cardReveal 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; --mouse-x: 50%; --mouse-y: 50%; cursor: pointer;
+        }
+        .device-block::before { content: ''; position: absolute; inset: 0; background: radial-gradient(380px circle at var(--mouse-x) var(--mouse-y), rgba(0, 255, 204, 0.14), transparent 45%); opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
+        .device-block:hover::before { opacity: 1; }
+        .device-block:hover { border-color: rgba(0, 255, 204, 0.45); box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55); }
+
+        @keyframes cardReveal { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+
+        .device-top { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+        .device-thumb { width: 74px; height: 74px; border-radius: 14px; object-fit: cover; border: 1px solid rgba(0, 255, 204, 0.25); flex-shrink: 0; transition: transform 0.3s ease; }
+        .device-block:hover .device-thumb { transform: scale(1.06); }
+        .device-title-wrap { flex: 1; min-width: 0; }
+        .device-name { font-size: 1.15rem; font-weight: 700; color: #fff; margin-bottom: 4px; word-break: break-word; }
+        .device-model { display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.76rem; color: var(--accent); background: rgba(0, 255, 204, 0.09); padding: 2px 8px; border-radius: 6px; margin-bottom: 6px; }
+        .device-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .device-status { font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: rgba(0, 255, 204, 0.14); color: var(--accent); }
+        .device-status.updating { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+        .series-badge { font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: var(--text-muted); }
+
+        .device-admin-actions { display: none; gap: 6px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed rgba(255, 255, 255, 0.1); }
+        .device-admin-actions.visible { display: flex; flex-wrap: wrap; }
+        .mini-btn { padding: 5px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05); color: #e2e8f0; }
+
+        .card-summary { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.06); font-size: 0.8rem; color: var(--text-muted); gap: 8px; flex-wrap: wrap; }
+        .open-detail-pill { color: var(--accent); font-weight: 700; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 5px; transition: transform 0.2s ease; }
+        .device-block:hover .open-detail-pill { transform: translateX(4px); }
+
+        /* Full-Screen Device Menu with Animated Transition */
+        .fullscreen-view {
+            position: fixed; inset: 0; z-index: 150; background: rgba(5, 8, 17, 0.97); backdrop-filter: blur(22px);
+            overflow-y: auto; display: none; opacity: 0; transform: translateY(32px) scale(0.96);
+            transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .fullscreen-view.open { display: block; }
+        .fullscreen-view.visible { opacity: 1; transform: translateY(0) scale(1); }
+
+        .fs-topbar {
+            position: sticky; top: 0; z-index: 10; background: rgba(5, 8, 17, 0.92); backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(0, 255, 204, 0.18); padding: 14px 36px;
+            display: flex; justify-content: space-between; align-items: center; gap: 14px;
+        }
+        .fs-back-btn {
+            display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px;
+            border: 1px solid rgba(0, 255, 204, 0.4); background: rgba(0, 255, 204, 0.1);
+            color: var(--accent); font-weight: 700; font-size: 0.88rem; cursor: pointer; transition: all 0.25s ease;
+        }
+        .fs-back-btn:hover { background: var(--accent); color: #000; box-shadow: 0 0 20px var(--accent-glow); transform: translateX(-3px); }
+
+        .fs-container { max-width: 1180px; margin: 0 auto; padding: 30px 28px 80px; display: grid; grid-template-columns: 350px 1fr; gap: 28px; }
+        .fs-left { display: flex; flex-direction: column; gap: 18px; }
+        .fs-hero-img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 22px; border: 1px solid rgba(0, 255, 204, 0.35); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); }
+        .fs-intro-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; }
+        .fs-intro-box h3 { font-size: 0.96rem; color: var(--accent); margin-bottom: 8px; }
+        .fs-intro-box p { font-size: 0.87rem; color: #cbd5e1; line-height: 1.6; }
+
+        .fs-right { display: flex; flex-direction: column; gap: 20px; }
+        .fs-section { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 22px; }
+        .fs-section-title { font-size: 1.04rem; font-weight: 800; color: var(--accent); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+        .fs-sub-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: #cbd5e1; margin: 14px 0 8px; display: flex; align-items: center; gap: 8px; }
+
+        .card { background: rgba(9, 14, 28, 0.86); padding: 15px 17px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.06); margin-bottom: 12px; transition: transform 0.25s ease, border-color 0.25s ease; }
+        .card:hover { transform: translateX(5px); border-color: rgba(0, 255, 204, 0.38); }
+        .card h4 { color: #f1f5f9; font-size: 0.96rem; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .card.twrp-card h4 { color: #93c5fd; }
+        .card.kernel-card h4 { color: #c4b5fd; }
+        .card .meta { color: var(--text-muted); font-size: 0.81rem; margin-bottom: 10px; }
+
+        .rom-tag { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+        .rom-tag.official { background: rgba(0, 255, 204, 0.16); color: var(--accent); }
+        .rom-tag.unofficial { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+
+        .card-links { display: flex; gap: 9px; flex-wrap: wrap; }
+        .card-links a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 15px; border-radius: 9px; text-decoration: none; font-weight: 600; font-size: 0.8rem; transition: all 0.22s ease; }
+        .card-links a:hover { transform: translateY(-2px) scale(1.03); }
+        .btn-rom { background: var(--accent); color: #000; }
+        .btn-twrp { background: var(--secondary); color: #fff; }
+        .btn-kernel { background: var(--purple); color: #fff; }
+        .btn-stock { background: #0ea5e9; color: #fff; }
+        .btn-xda { background: var(--xda); color: #fff; }
+        .btn-git { background: #1e293b; color: #f8fafc; border: 1px solid #475569; }
+
+        .no-data { background: rgba(245, 158, 11, 0.08); border-left: 3px solid var(--warning); padding: 10px 14px; border-radius: 8px; color: #fbbf24; font-size: 0.82rem; }
+
+        .kernel-guide {
+            margin-top: 14px; padding: 14px 16px; border-radius: 12px;
+            background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.3);
+            font-size: 0.84rem; color: #e2e8f0; line-height: 1.6;
+        }
+        .kernel-guide strong { color: #c4b5fd; }
+
+        .disclaimer-box {
+            background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.32);
+            border-left: 4px solid var(--danger); border-radius: 16px; padding: 18px 20px;
+            font-size: 0.84rem; color: #fecaca; line-height: 1.65;
+        }
+        .disclaimer-box h4 { color: #fca5a5; font-size: 0.98rem; margin-bottom: 8px; }
+        .disclaimer-quote { margin-top: 10px; padding: 10px 12px; background: rgba(0, 0, 0, 0.35); border-radius: 8px; font-family: ui-monospace, monospace; font-size: 0.78rem; color: #fca5a5; }
+
+        /* ROM Hub & Footer */
+        .hub-section { margin-top: 56px; }
+        .hub-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 6px; }
+        .hub-sub { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px; }
+        .hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 14px; }
+        .hub-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-decoration: none; color: var(--text); transition: all 0.28s ease; display: flex; flex-direction: column; gap: 6px; }
+        .hub-card:hover { border-color: var(--accent); transform: translateY(-5px); }
+        .hub-card strong { color: var(--accent); font-size: 0.96rem; }
+        .hub-card span { color: var(--text-muted); font-size: 0.8rem; }
+
+        .empty-state { grid-column: 1 / -1; text-align: center; padding: 50px 20px; background: var(--bg-card); border: 1px dashed var(--border); border-radius: 18px; color: var(--text-muted); }
+        .footer { text-align: center; padding: 34px 20px; color: var(--text-muted); font-size: 0.84rem; border-top: 1px solid var(--border); }
+
+        .scroll-top-btn { position: fixed; bottom: 20px; left: 20px; width: 42px; height: 42px; border-radius: 50%; background: var(--bg-card); border: 1px solid rgba(0, 255, 204, 0.35); color: var(--accent); font-size: 1.1rem; cursor: pointer; opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 90; }
+        .scroll-top-btn.visible { opacity: 1; pointer-events: auto; }
+
+        /* Modals */
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(10px); z-index: 220; display: none; align-items: center; justify-content: center; padding: 18px; }
+        .modal-backdrop.open { display: flex; }
+        .modal-box { background: #0f172a; border: 1px solid rgba(0, 255, 204, 0.35); border-radius: 20px; width: 100%; max-width: 650px; max-height: 90vh; overflow-y: auto; padding: 24px; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8); animation: modalPop 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+        @keyframes modalPop { from { opacity: 0; transform: scale(0.93) translateY(14px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+        .modal-header h2 { font-size: 1.18rem; color: var(--accent); }
+        .modal-close { background: rgba(255, 255, 255, 0.06); border: none; color: var(--text-muted); width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 1.1rem; }
+
+        .terms-list { background: rgba(5, 8, 17, 0.8); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; font-size: 0.86rem; color: #cbd5e1; line-height: 1.65; max-height: 280px; overflow-y: auto; }
+        .terms-list li { margin-left: 18px; margin-bottom: 8px; }
+        .terms-check-row { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; color: #f8fafc; cursor: pointer; margin-bottom: 14px; user-select: none; }
+        .terms-check-row input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+        .form-group.full { grid-column: 1 / -1; }
+        .form-group label { font-size: 0.8rem; font-weight: 600; color: #cbd5e1; }
+        .form-control { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: #050811; color: #fff; font-size: 0.88rem; outline: none; width: 100%; }
+        .form-control:focus { border-color: var(--accent); }
+        textarea.form-control { min-height: 86px; resize: vertical; }
+
+        .image-drop-zone { border: 2px dashed rgba(0, 255, 204, 0.35); border-radius: 14px; padding: 16px; text-align: center; background: rgba(0, 255, 204, 0.04); cursor: pointer; }
+        .image-preview-wrap { display: flex; align-items: center; gap: 14px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
+        .image-preview-wrap img { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; border: 1px solid var(--accent); }
+
+        .sub-section { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+        .sub-section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .sub-section-head h4 { font-size: 0.9rem; color: var(--accent); }
+        .entry-row { background: rgba(5, 8, 17, 0.78); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+        .entry-row-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .remove-entry-btn { margin-top: 8px; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.3); color: #fca5a5; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
+
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+        .tool-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 10px; font-size: 0.84rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.9); color: var(--text); transition: all 0.2s ease; }
+        .tool-btn.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+        .tool-btn.primary:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.4); }
+        .tool-btn.danger:hover { border-color: var(--danger); color: #fca5a5; }
+
+        .toast-container { position: fixed; bottom: 24px; right: 20px; z-index: 300; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: #0f172a; border: 1px solid rgba(0, 255, 204, 0.45); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 0.86rem; font-weight: 500; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); animation: toastIn 0.3s ease; }
+        .toast.error { border-color: rgba(239, 68, 68, 0.6); color: #fecaca; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+
+        @media (max-width: 900px) { .fs-container { grid-template-columns: 1fr; } }
+        @media (max-width: 768px) {
+            .navbar { padding: 12px 18px; }
+            .nav-links { display: none; }
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .devices-grid { grid-template-columns: 1fr; }
+            .form-grid, .entry-row-grid { grid-template-columns: 1fr; }
+            .container { padding: 0 16px 60px; }
+            .fs-topbar { padding: 12px 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="aurora-bg">
+        <div class="aurora-blob one"></div>
+        <div class="aurora-blob two"></div>
+        <div class="aurora-blob three"></div>
+    </div>
+    <div class="cyber-grid"></div>
+    <canvas id="particleCanvas"></canvas>
+
+    <nav class="navbar" id="navbar">
+        <a href="#top" class="logo-wrap">
+            <span class="logo">vpt.kk</span>
+            <span class="nav-tag">ROM • KERNEL • TWRP</span>
+        </a>
+        <div class="nav-right">
+            <ul class="nav-links">
+                <li><a href="#directory">Danh sách máy</a></li>
+                <li><a href="#rom-hub">Nguồn ROM</a></li>
+                <li><button type="button" id="openTermsBtn">📜 Điều khoản</button></li>
+            </ul>
+            <button type="button" class="btn-feedback" id="openFeedbackBtn">
+                <span>💬 Phản hồi / Yêu cầu ROM</span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="hero" id="top">
+        <div class="hero-badge">
+            <span class="pulse-dot"></span>
+            <span>Kho ROM Official / Unofficial / Stock SamFW • Custom Kernel • TWRP</span>
+        </div>
+        <h1 class="hero-title">Khám phá <span class="highlight">vpt.kk</span> ROM Hub</h1>
+        <p class="hero-subtitle">Tổng hợp Custom ROM (Chính thức & Không chính thức), ROM Stock SamFW, Custom Kernel và TWRP Recovery cho nhiều hãng điện thoại. Bấm vào máy để mở menu toàn màn hình.</p>
+
+        <div class="stats-row">
+            <div class="stat-box"><span class="stat-num" id="statBrands">0</span><span class="stat-label">Hãng ĐT</span></div>
+            <div class="stat-box"><span class="stat-num" id="statDevices">0</span><span class="stat-label">Thiết bị</span></div>
+            <div class="stat-box"><span class="stat-num" id="statRoms">0</span><span class="stat-label">Custom ROM</span></div>
+            <div class="stat-box"><span class="stat-num" id="statExtras">0</span><span class="stat-label">Kernel & TWRP</span></div>
+        </div>
+    </header>
+
+    <main id="directory" class="container">
+        <!-- Local Owner Toolbar (chỉ hiện khi mở file:// trên máy chủ web) -->
+        <section class="admin-toolbar" id="adminToolbar">
+            <div class="admin-toolbar-info">
+                <h3>👑 Chế độ Chủ Web (Local)</h3>
+                <p>Chỉ hiện khi bạn mở file trực tiếp trên máy tính. Khách online sẽ không thấy thanh này và không có mã PIN.</p>
+            </div>
+            <div class="admin-toolbar-actions">
+                <button type="button" class="tool-btn primary" id="toolbarAddDeviceBtn">＋ Tạo máy & chọn menu</button>
+                <button type="button" class="tool-btn" id="exportHtmlBtn">⬇️ Xuất index.html (GitHub)</button>
+            </div>
+        </section>
+
+        <!-- Search & Filter -->
+        <section class="controls-panel">
+            <div class="search-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="searchInput" class="search-input" placeholder="Tìm nhanh: Galaxy A71, Prime Kernel, SamFW, POCO F3, Nothing, crDroid...">
+                <button type="button" class="search-clear" id="searchClear" title="Xóa tìm kiếm">✕</button>
+            </div>
+            <div class="filter-chips" id="filterChips">
+                <button type="button" class="filter-chip active" data-filter="all">Tất cả</button>
+                <button type="button" class="filter-chip" data-filter="official">Official</button>
+                <button type="button" class="filter-chip" data-filter="unofficial">Unofficial / Port</button>
+                <button type="button" class="filter-chip" data-filter="has-kernel">Có Kernel</button>
+                <button type="button" class="filter-chip" data-filter="has-twrp">Có TWRP</button>
+            </div>
+        </section>
+
+        <div class="brand-tabs" id="brandTabs"></div>
+
+        <div class="vpn-note">
+            <span>⚠️</span>
+            <span><strong>Lưu ý:</strong> Một số link XDA Forums hoặc AndroidFileHost có thể bị chặn tại Việt Nam. Hãy bật VPN (1.1.1.1 / WARP) nếu không truy cập được.</span>
+        </div>
+
+        <div class="series-bar">
+            <div class="series-tabs" id="seriesTabs"></div>
+            <button type="button" class="btn-add-device" id="addDeviceBtn">＋ Thêm máy vào mục này</button>
+        </div>
+
+        <div class="devices-grid" id="devicesGrid"></div>
+
+        <section class="hub-section" id="rom-hub">
+            <h2 class="hub-title">⚡ Cổng ROM, Firmware & Kernel chính thức</h2>
+            <p class="hub-sub">Truy cập nhanh SamFW, LineageOS, Evolution X, crDroid, TWRP & GitHub.</p>
+            <div class="hub-grid">
+                <a class="hub-card" href="https://samfw.com/" target="_blank" rel="noopener">
+                    <strong>SamFW (ROM Stock Samsung)</strong>
+                    <span>Kho tải Firmware gốc Samsung chính thức tốc độ cao.</span>
+                </a>
+                <a class="hub-card" href="https://wiki.lineageos.org/devices/" target="_blank" rel="noopener">
+                    <strong>LineageOS Wiki</strong>
+                    <span>Kho ROM AOSP ổn định, hỗ trợ nhiều hãng nhất.</span>
+                </a>
+                <a class="hub-card" href="https://evolution-x.org" target="_blank" rel="noopener">
+                    <strong>Evolution X</strong>
+                    <span>Giao diện Pixel UI mượt mà, nhiều tùy biến.</span>
+                </a>
+                <a class="hub-card" href="https://crdroid.net/downloads" target="_blank" rel="noopener">
+                    <strong>crDroid Android</strong>
+                    <span>Tối ưu hiệu năng, pin tốt, hỗ trợ nhiều dòng máy.</span>
+                </a>
+                <a class="hub-card" href="https://dl.twrp.me/" target="_blank" rel="noopener">
+                    <strong>TWRP Official</strong>
+                    <span>Kho tải Team Win Recovery Project chính thức.</span>
+                </a>
+                <a class="hub-card" href="https://xdaforums.com/" target="_blank" rel="noopener">
+                    <strong>XDA Forums</strong>
+                    <span>Cộng đồng dev ROM port, Custom Kernel & hướng dẫn flash.</span>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2026 vpt.kk — ROM, Kernel & TWRP Hub. Tổng hợp từ SamFW, XDA, GitHub và trang chủ dự án.</p>
+    </footer>
+
+    <button type="button" class="scroll-top-btn" id="scrollTopBtn" title="Lên đầu trang">↑</button>
+
+    <!-- Full-Screen Device Menu -->
+    <div class="fullscreen-view" id="deviceFullscreenView">
+        <div class="fs-topbar">
+            <button type="button" class="fs-back-btn" id="fsBackBtn">← Quay lại danh sách chính</button>
+            <span id="fsTopTitle" style="font-weight:700; color:#f8fafc;">Chi tiết thiết bị</span>
+        </div>
+        <div class="fs-container" id="fsContent"></div>
+    </div>
+
+    <!-- Terms & Conditions Gate Modal (5-second countdown + checkbox) -->
+    <div class="modal-backdrop" id="termsModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>📜 Điều kiện & Thỏa thuận sử dụng vpt.kk</h2>
+            </div>
+            <div class="terms-list">
+                <ol>
+                    <li><strong>Tự chịu trách nhiệm kỹ thuật:</strong> Việc mở khóa Bootloader, cài TWRP, flash Custom ROM hoặc Custom Kernel có thể làm mất bảo hành, mất dữ liệu hoặc gây bootloop/brick máy nếu thao tác sai. Bạn tự chịu hoàn toàn trách nhiệm với thiết bị của mình.</li>
+                    <li><strong>Kiểm tra đúng mã model & codename:</strong> Luôn đối chiếu chính xác mã máy (VD: <code>SM-A715F</code>, <code>a52sxq</code>, <code>marble</code>) và phiên bản Android/OneUI trước khi tải và flash.</li>
+                    <li><strong>Sao lưu dữ liệu:</strong> Luôn backup toàn bộ dữ liệu quan trọng và phân vùng <code>boot.img</code> / <code>EFS</code> trước khi can thiệp hệ thống.</li>
+                    <li><strong>Nguồn link tổng hợp:</strong> vpt.kk chỉ tổng hợp liên kết từ SamFW, XDA Forums, GitHub và trang chủ các nhóm phát triển ROM/Kernel; không sở hữu hay chỉnh sửa file gốc của tác giả.</li>
+                    <li><strong>Miễn trừ trách nhiệm:</strong> vpt.kk và các lập trình viên gốc không chịu trách nhiệm cho bất kỳ hư hỏng phần cứng, mất dữ liệu hay sự cố nào phát sinh trong quá trình sử dụng.</li>
+                </ol>
+            </div>
+            <label class="terms-check-row">
+                <input type="checkbox" id="termsCheckbox">
+                <span>Tôi xác nhận đã đọc kỹ toàn bộ điều kiện trên và đồng ý tự chịu trách nhiệm.</span>
+            </label>
+            <div class="modal-footer">
+                <button type="button" class="tool-btn primary" id="acceptTermsBtn" disabled>Vui lòng đọc điều khoản (5s)...</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- General Feedback Modal -->
+    <div class="modal-backdrop" id="feedbackModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>💬 Gửi phản hồi / Yêu cầu thêm ROM</h2>
+                <button type="button" class="modal-close" data-close="feedbackModal">✕</button>
+            </div>
+            <form id="feedbackForm">
+                <div class="form-group"><label for="fbSender">Tên / Biệt danh của bạn *</label><input type="text" id="fbSender" class="form-control" placeholder="VD: Minh, TuanAndroid..." required></div>
+                <div class="form-group"><label for="fbDevice">Thiết bị / Dòng máy</label><input type="text" id="fbDevice" class="form-control" placeholder="VD: Galaxy S22 Ultra, Redmi Note 12..."></div>
+                <div class="form-group">
+                    <label for="fbType">Loại phản hồi</label>
+                    <select id="fbType" class="form-control">
+                        <option value="Yêu cầu thêm ROM / Kernel / TWRP">Yêu cầu thêm ROM / Kernel / TWRP</option>
+                        <option value="Báo link hỏng">Báo link tải bị hỏng</option>
+                        <option value="Góp ý khác">Góp ý giao diện / khác</option>
+                    </select>
+                </div>
+                <div class="form-group"><label for="fbMessage">Nội dung tin nhắn gửi riêng cho vpt.kk *</label><textarea id="fbMessage" class="form-control" placeholder="Nhập link hoặc yêu cầu của bạn..." required></textarea></div>
+                <div class="modal-footer">
+                    <button type="button" class="tool-btn" data-close="feedbackModal">Đóng</button>
+                    <button type="submit" class="tool-btn primary">📨 Gửi tin nhắn</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add / Edit Device Modal (Local Owner Only) -->
+    <div class="modal-backdrop" id="deviceModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="deviceModalTitle">➕ Tạo máy mới cho menu</h2>
+                <button type="button" class="modal-close" data-close="deviceModal">✕</button>
+            </div>
+            <form id="deviceForm">
+                <input type="hidden" id="editDeviceId">
+                <div class="form-group">
+                    <label>Hình ảnh thiết bị (chọn từ thư mục, kéo thả, hoặc dán Ctrl+V)</label>
+                    <div class="image-drop-zone" id="imageDropZone" tabindex="0">
+                        <p style="font-size: 0.85rem; color: #cbd5e1;">📁 Bấm chọn ảnh từ máy • Hoặc <strong>Ctrl+V</strong> để dán ảnh trực tiếp</p>
+                        <input type="file" id="deviceImageFile" accept="image/*" style="display:none">
+                        <div class="image-preview-wrap" id="imagePreviewWrap" style="display:none">
+                            <img id="deviceImagePreview" src="" alt="Preview">
+                            <button type="button" class="mini-btn del" id="clearImageBtn">Xóa ảnh</button>
+                        </div>
+                    </div>
+                    <input type="url" id="deviceImageUrl" class="form-control" placeholder="Hoặc dán URL hình ảnh (https://...)" style="margin-top:6px;">
+                </div>
+                <div class="form-grid">
+                    <div class="form-group"><label for="deviceBrandSelect">Chọn menu Hãng</label><select id="deviceBrandSelect" class="form-control"></select></div>
+                    <div class="form-group" id="customBrandGroup" style="display:none"><label for="customBrandInput">Tên hãng mới</label><input type="text" id="customBrandInput" class="form-control"></div>
+                    <div class="form-group"><label for="deviceSeriesSelect">Chọn menu Dòng máy</label><select id="deviceSeriesSelect" class="form-control"></select></div>
+                    <div class="form-group" id="customSeriesGroup" style="display:none"><label for="customSeriesInput">Tên dòng máy mới</label><input type="text" id="customSeriesInput" class="form-control"></div>
+                    <div class="form-group"><label for="deviceNameInput">Tên thiết bị *</label><input type="text" id="deviceNameInput" class="form-control" required></div>
+                    <div class="form-group"><label for="deviceModelInput">Model / Codename *</label><input type="text" id="deviceModelInput" class="form-control" required></div>
+                    <div class="form-group"><label for="deviceStatusInput">Trạng thái</label><input type="text" id="deviceStatusInput" class="form-control" placeholder="Có ROM + Kernel + TWRP"></div>
+                    <div class="form-group"><label for="deviceStockUrlInput">Link ROM Stock (SamFW / Official)</label><input type="url" id="deviceStockUrlInput" class="form-control" placeholder="https://samfw.com/firmware/..."></div>
+                    <div class="form-group full"><label for="deviceIntroInput">Giới thiệu máy & lưu ý ROM</label><textarea id="deviceIntroInput" class="form-control"></textarea></div>
+                </div>
+                <div class="sub-section">
+                    <div class="sub-section-head"><h4>💿 Danh sách Custom ROM</h4><button type="button" class="mini-btn add" id="addRomRowBtn">+ Thêm ROM</button></div>
+                    <div id="romEntriesContainer"></div>
+                </div>
+                <div class="sub-section">
+                    <div class="sub-section-head"><h4>⚡ Danh sách Custom Kernel</h4><button type="button" class="mini-btn add" id="addKernelRowBtn">+ Thêm Kernel</button></div>
+                    <div id="kernelEntriesContainer"></div>
+                </div>
+                <div class="sub-section">
+                    <div class="sub-section-head"><h4>🛠️ Danh sách TWRP / Recovery</h4><button type="button" class="mini-btn add" id="addTwrpRowBtn">+ Thêm TWRP</button></div>
+                    <div id="twrpEntriesContainer"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="tool-btn" data-close="deviceModal">Hủy</button>
+                    <button type="submit" class="tool-btn primary">💾 Lưu vào menu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script id="vpt-initial-data" type="application/json">
+    {
+        "webhookUrl": "",
+        "brandImages": {
+            "samsung": "data:image/jpeg;base64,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",
+            "xiaomi": "data:image/jpeg;base64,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",
+            "pixel": "data:image/jpeg;base64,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",
+            "oneplus": "data:image/jpeg;base64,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",
+            "nothing": "data:image/jpeg;base64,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"
+        },
+        "brands": [
+            { "id": "samsung", "name": "Samsung", "icon": "📱", "series": [{ "id": "a", "name": "Dòng A" }, { "id": "s", "name": "Dòng S" }, { "id": "m", "name": "Dòng M" }, { "id": "note", "name": "Dòng Note" }] },
+            { "id": "xiaomi", "name": "Xiaomi", "icon": "🔥", "series": [{ "id": "redmi", "name": "Redmi" }, { "id": "poco", "name": "POCO" }, { "id": "mi", "name": "Mi / Xiaomi" }] },
+            { "id": "oneplus", "name": "OnePlus", "icon": "⚡", "series": [{ "id": "flagship", "name": "Flagship" }] },
+            { "id": "pixel", "name": "Google Pixel", "icon": "✨", "series": [{ "id": "pixel-series", "name": "Pixel Series" }] },
+            { "id": "nothing", "name": "Nothing", "icon": "💡", "series": [{ "id": "phone", "name": "Nothing Phone" }] }
+        ],
+        "devices": [
+            {
+                "id": "sam-a71",
+                "brand": "samsung",
+                "series": "a",
+                "name": "Galaxy A71 4G",
+                "model": "SM-A715F • a71",
+                "status": "Có ROM + Prime Kernel + TWRP",
+                "stockUrl": "https://samfw.com/firmware/SM-A715F",
+                "stockLabel": "Tải ROM Stock (SamFW - SM-A715F)",
+                "intro": "Galaxy A71 (Snapdragon 730) nổi bật với crDroid Official, nhiều bản ROM Port One UI (UN1CA, HyperOS) và đặc biệt có Prime Kernel hỗ trợ KernelSU & SUSFS.",
+                "roms": [
+                    { "name": "crDroid 12.14 (Android 16) - Official", "meta": "Trạng thái: Official | AOSP", "official": true, "downloadUrl": "https://xdaforums.com/f/samsung-galaxy-a71-roms-kernels-recoveries-ot.9845/", "xdaUrl": "https://xdaforums.com/f/samsung-galaxy-a71-roms-kernels-recoveries-ot.9845/" },
+                    { "name": "UN1CA 4.0.0 (Android 17 / One UI 9)", "meta": "Trạng thái: Unofficial Port | Base: S911BXXUAGZIF", "official": false, "downloadUrl": "https://drive.google.com/file/d/1vSV6pyfx72WxtcuC2wdNw8n3xheigK_Q/view", "xdaUrl": "https://xdaforums.com/t/shared-rom-17-unofficial-sm-a715f-un1ca-4-0-0-one-ui-9-0.4765432/" },
+                    { "name": "One UI 8.5 Port v1.0.2 (Android 16)", "meta": "Trạng thái: Unofficial Port", "official": false, "downloadUrl": "https://xdaforums.com/f/samsung-galaxy-a71-roms-kernels-recoveries-ot.9845/", "xdaUrl": "https://xdaforums.com/f/samsung-galaxy-a71-roms-kernels-recoveries-ot.9845/" }
+                ],
+                "kernels": [
+                    { "name": "Prime Kernel v4.0 (OneUI & AOSP)", "meta": "Linux 4.14.336 | Hỗ trợ KernelSU, KSU-Next, RKSU & SUSFS 1.5.5", "downloadUrl": "https://github.com/pascua28/android_kernel_samsung_sm7150/releases/", "xdaUrl": "https://xdaforums.com/t/kernel-prime-kernel-for-a71-4g.4620493/" }
+                ],
+                "twrps": [
+                    { "name": "TWRP Recovery - A71", "meta": "AndroidFileHost + GitHub Device Tree", "downloadUrl": "https://androidfilehost.com/?fid=11701882489785031334", "gitUrl": "https://github.com/legofanlovessayori/android_device_samsung_a71" }
+                ]
+            },
+            {
+                "id": "sam-a51",
+                "brand": "samsung",
+                "series": "a",
+                "name": "Galaxy A51 4G",
+                "model": "SM-A515F • a51",
+                "status": "Có ROM + TWRP + SamFW",
+                "stockUrl": "https://samfw.com/firmware/SM-A515F",
+                "stockLabel": "Tải ROM Stock (SamFW - SM-A515F)",
+                "intro": "Galaxy A51 (Exynos 9611) hỗ trợ tốt các bản ROM Port One UI mới nhất (Android 17) và TWRP Official qua Odin (.tar).",
+                "roms": [
+                    { "name": "One UI 9.0 (Android 17) - Vought Project CRYBON", "meta": "Trạng thái: Unofficial Port (Stable V2) | Base: A57 5G", "official": false, "downloadUrl": "https://pixeldrain.com/u/k24dkZve", "xdaUrl": "https://xdaforums.com/t/oneui-9-0-android17-stable-v2-a57-port-for-a51.4765432/" }
+                ],
+                "kernels": [],
+                "twrps": [
+                    { "name": "TWRP Recovery (Official) - a51", "meta": "Maintainer: Galax1eo | Trạng thái: Current", "downloadUrl": "https://dl.twrp.me/a51/", "gitUrl": "https://github.com/ianmacd/twrp_a51" }
+                ]
+            },
+            {
+                "id": "sam-a52s",
+                "brand": "samsung",
+                "series": "a",
+                "name": "Galaxy A52s 5G",
+                "model": "SM-A528B • a52sxq",
+                "status": "Có ROM Official + Nova Kernel + TWRP",
+                "stockUrl": "https://samfw.com/firmware/SM-A528B",
+                "stockLabel": "Tải ROM Stock (SamFW - SM-A528B)",
+                "intro": "Galaxy A52s 5G (Snapdragon 778G) được hỗ trợ cực mạnh với crDroid 13 Official, LineageOS Official, Nova Kernel (KernelSU + SUSFS) và TWRP Official.",
+                "roms": [
+                    { "name": "crDroid 13.1 (Android 17) - Official", "meta": "Maintainer: NguyenPhong | Monthly Build", "official": true, "downloadUrl": "https://crdroid.net/a52sxq/13", "xdaUrl": "https://crdroid.net/a52sxq/12" },
+                    { "name": "LineageOS (Android 17) - Official", "meta": "Trạng thái: Official | AOSP", "official": true, "downloadUrl": "https://thecustomrom.com/roms/lineageos/a52sxq", "xdaUrl": "https://wiki.lineageos.org/devices/" }
+                ],
+                "kernels": [
+                    { "name": "Nova Kernel (AOSP & One UI)", "meta": "Hỗ trợ KernelSU & SUSFS cho dòng Snapdragon 778G (A52s/A73/M52)", "downloadUrl": "https://github.com/topics/a52sxq", "xdaUrl": "https://github.com/topics/a52sxq" }
+                ],
+                "twrps": [
+                    { "name": "TWRP Recovery (Official) - a52sxq", "meta": "Bản 3.7.1_12-1 | Hỗ trợ Odin .img.tar", "downloadUrl": "https://dl.twrp.me/a52sxq/", "gitUrl": "https://dl.twrp.me/a52sxq/" }
+                ]
+            },
+            {
+                "id": "sam-m51",
+                "brand": "samsung",
+                "series": "m",
+                "name": "Galaxy M51",
+                "model": "SM-M515F • m51",
+                "status": "Có ROM + TWRP + SamFW",
+                "stockUrl": "https://samfw.com/firmware/SM-M515F",
+                "stockLabel": "Tải ROM Stock (SamFW - SM-M515F)",
+                "intro": "Pin 7000mAh kết hợp LineageOS 23.2 (Android 16) + Viper4AndroidFX cho thời lượng pin cực trâu.",
+                "roms": [
+                    { "name": "LineageOS 23.2 (Android 16) + Viper4AndroidFX", "meta": "Trạng thái: Unofficial | Base: AOSP", "official": false, "downloadUrl": "https://sourceforge.net/projects/m5...260314-UNOFFICIAL-release-signed.zip/download", "xdaUrl": "https://xdaforums.com/t/a16-unofficial-rom-lineageos-23-2-viper4androidfx-bundle-for-galaxy-m51.4765432/" }
+                ],
+                "kernels": [],
+                "twrps": [
+                    { "name": "TWRP Recovery (Unofficial) - M51", "meta": "Unofficial | Encryption chưa hoàn chỉnh", "downloadUrl": "https://xdaforums.com/t/recovery-unofficial-twrp-for-galaxy-m51-snapdragon.4765432/", "gitUrl": "https://github.com/Lehkeda/android_device_samsung_m51_pbrp" }
+                ]
+            },
+            {
+                "id": "sam-s10",
+                "brand": "samsung",
+                "series": "s",
+                "name": "Galaxy S10 (Exynos)",
+                "model": "SM-G973F • beyond1lte",
+                "status": "Có ROM Official + TWRP + SamFW",
+                "stockUrl": "https://samfw.com/firmware/SM-G973F",
+                "stockLabel": "Tải ROM Stock (SamFW - SM-G973F)",
+                "intro": "Galaxy S10 bản Exynos được hỗ trợ chính thức bởi LineageOS và TWRP Official.",
+                "roms": [
+                    { "name": "LineageOS Official - beyond1lte", "meta": "Trạng thái: Official | Base: AOSP", "official": true, "downloadUrl": "https://wiki.lineageos.org/devices/beyond1lte/install/", "xdaUrl": "https://xdaforums.com/" }
+                ],
+                "kernels": [],
+                "twrps": [
+                    { "name": "TWRP Recovery (Official) - beyond1lte", "meta": "Bản 3.7.0_9-1 | Hỗ trợ Odin .img.tar", "downloadUrl": "https://dl.twrp.me/beyond1lte/", "gitUrl": "https://wiki.lineageos.org/devices/beyond1lte/install/" }
+                ]
+            },
+            {
+                "id": "sam-s20",
+                "brand": "samsung",
+                "series": "s",
+                "name": "Galaxy S20 (Exynos)",
+                "model": "SM-G980F / SM-G981B • x1s",
+                "status": "Có TWRP Official + SamFW",
+                "stockUrl": "https://samfw.com/firmware/SM-G980F",
+                "stockLabel": "Tải ROM Stock (SamFW - SM-G980F)",
+                "intro": "Galaxy S20 Exynos có TWRP Official (x1s) và device tree Exynos 990 trên GitHub.",
+                "roms": [],
+                "kernels": [],
+                "twrps": [
+                    { "name": "TWRP Recovery (Official) - x1s", "meta": "Maintainer: corsicanu | Current", "downloadUrl": "https://dl.twrp.me/x1s/", "gitUrl": "https://github.com/ExtremeXT/android_device_samsung_exynos990" }
+                ]
+            },
+            {
+                "id": "sam-note10p",
+                "brand": "samsung",
+                "series": "note",
+                "name": "Galaxy Note 10+ (Exynos)",
+                "model": "SM-N975F • d2s",
+                "status": "Có TWRP Official + SamFW",
+                "stockUrl": "https://samfw.com/firmware/SM-N975F",
+                "stockLabel": "Tải ROM Stock (SamFW - SM-N975F)",
+                "intro": "Galaxy Note 10+ Exynos có TWRP Official (d2s) hỗ trợ flash qua Odin.",
+                "roms": [],
+                "kernels": [],
+                "twrps": [
+                    { "name": "TWRP Recovery (Official) - d2s", "meta": "Bản 3.7.0_9-1 | Odin .img.tar", "downloadUrl": "https://eu.dl.twrp.me/d2s/", "gitUrl": "https://dl.twrp.me/d2s/" }
+                ]
+            },
+            {
+                "id": "xia-pocof5",
+                "brand": "xiaomi",
+                "series": "poco",
+                "name": "POCO F5 / Redmi Note 12 Turbo",
+                "model": "marble",
+                "status": "Có ROM + Kernel + Recovery",
+                "stockUrl": "https://xmfirmwareupdater.com/",
+                "stockLabel": "Tải HyperOS/MIUI Stock (Xiaomi Firmware)",
+                "intro": "POCO F5 (Snapdragon 7+ Gen 2) hỗ trợ Evolution X 12.5 Android 17 Official và bộ build KernelSU-Next / SUSFS riêng.",
+                "roms": [
+                    { "name": "Evolution X 12.5 (Android 17) - Official", "meta": "Trạng thái: Official | Pixel UI", "official": true, "downloadUrl": "https://cdn.evolution-x.org/marble/17/EvolutionX-17.0-20261207-marble-12.5-Official.zip", "xdaUrl": "https://xdaforums.com/t/rom-17-marble-official-evolution-x-12-07-26.4709959/page-12" }
+                ],
+                "kernels": [
+                    { "name": "Marble Kernel Builder (Melt / LOS / EvoX)", "meta": "Hỗ trợ KernelSU, KernelSU-Next, SukiSU Ultra & SUSFS v2.2.0", "downloadUrl": "https://github.com/mohdakil2426/marble-kernel-builder", "xdaUrl": "https://github.com/mohdakil2426/marble-kernel-builder/blob/main/README.md" }
+                ],
+                "twrps": [
+                    { "name": "Evolution X Recovery (marble)", "meta": "Recovery chính thức Android 17", "downloadUrl": "https://cdn.evolution-x.org/marble/17/recovery/recovery.img/download", "gitUrl": "https://xdaforums.com/t/rom-17-marble-official-evolution-x-12-07-26.4709959/page-12" }
+                ]
+            },
+            {
+                "id": "xia-pocof3",
+                "brand": "xiaomi",
+                "series": "poco",
+                "name": "POCO F3 / Mi 11X / Redmi K40",
+                "model": "alioth",
+                "status": "Có ROM + KosminorKernel + TWRP",
+                "stockUrl": "https://xmfirmwareupdater.com/",
+                "stockLabel": "Tải HyperOS/MIUI Stock (Xiaomi Firmware)",
+                "intro": "POCO F3 (Snapdragon 870) có cộng đồng ROM & Kernel cực kỳ đông đảo với KosminorKernel và TWRP Official.",
+                "roms": [
+                    { "name": "Evolution X & LineageOS - alioth", "meta": "Trạng thái: Official | Base: AOSP", "official": true, "downloadUrl": "https://evolution-x.org", "xdaUrl": "https://wiki.lineageos.org/devices/" }
+                ],
+                "kernels": [
+                    { "name": "KosminorKernel Alioth", "meta": "Hỗ trợ LineageOS 23 (AOSP 16) & HyperOS", "downloadUrl": "https://github.com/KopsourcesORG/KosminorKernel-Alioth", "xdaUrl": "https://github.com/KopsourcesORG/KosminorKernel-Alioth" }
+                ],
+                "twrps": [
+                    { "name": "TWRP Recovery (Official) - alioth", "meta": "Bản 3.7.1_12-0 | .img & installer .zip", "downloadUrl": "https://dl.twrp.me/alioth/", "gitUrl": "https://dl.twrp.me/alioth/" }
+                ]
+            },
+            {
+                "id": "xia-pocox3pro",
+                "brand": "xiaomi",
+                "series": "poco",
+                "name": "POCO X3 Pro",
+                "model": "vayu",
+                "status": "Có ROM + TWRP Official",
+                "stockUrl": "https://xmfirmwareupdater.com/",
+                "stockLabel": "Tải MIUI Stock (Xiaomi Firmware)",
+                "intro": "Snapdragon 860 hỗ trợ LineageOS Official và TWRP 3.7.1_12-0 Official.",
+                "roms": [
+                    { "name": "LineageOS Official - vayu", "meta": "Trạng thái: Official | Base: AOSP", "official": true, "downloadUrl": "https://wiki.lineageos.org/devices/vayu/", "xdaUrl": "https://wiki.lineageos.org/devices/vayu/fw_update/" }
+                ],
+                "kernels": [],
+                "twrps": [
+                    { "name": "TWRP Recovery (Official) - vayu", "meta": "Bản 3.7.1_12-0 | Android 12+", "downloadUrl": "https://dl.twrp.me/vayu/", "gitUrl": "https://wiki.lineageos.org/devices/vayu/" }
+                ]
+            },
+            {
+                "id": "xia-rn13",
+                "brand": "xiaomi",
+                "series": "redmi",
+                "name": "Redmi Note 13 4G",
+                "model": "sapphire / sapphiren",
+                "status": "Có ROM Official + TWRP",
+                "stockUrl": "https://xmfirmwareupdater.com/",
+                "stockLabel": "Tải HyperOS/MIUI Stock (Xiaomi Firmware)",
+                "intro": "Redmi Note 13 4G (Snapdragon 685) có EvolutionX 11.9 Official mượt mà chuẩn Pixel.",
+                "roms": [
+                    { "name": "EvolutionX 11.9 (Android 16) - Official", "meta": "Trạng thái: Official | AOSP", "official": true, "downloadUrl": "https://evolution-x.org", "xdaUrl": "https://xdaforums.com/t/shared-rom-16-sapphire-evolutionx-11-9-official.4765432/" }
+                ],
+                "kernels": [],
+                "twrps": [
+                    { "name": "TWRP Recovery - Redmi Note 13 4G", "meta": "GetDroidTips + GitHub Device Tree", "downloadUrl": "https://getdroidtips.com/twrp-recovery-redmi-note-13-4g/", "gitUrl": "https://github.com/chkndrp/device_xiaomi_sm6225ad-recovery" }
+                ]
+            },
+            {
+                "id": "xia-rn13pro",
+                "brand": "xiaomi",
+                "series": "redmi",
+                "name": "Redmi Note 13 Pro 5G / POCO X6 5G",
+                "model": "garnet",
+                "status": "Có ROM Official",
+                "stockUrl": "https://xmfirmwareupdater.com/",
+                "stockLabel": "Tải HyperOS Stock (Xiaomi Firmware)",
+                "intro": "Snapdragon 7s Gen 2 hỗ trợ Evolution X Android 17 Official.",
+                "roms": [
+                    { "name": "Evolution X (Android 17) - Official", "meta": "Trạng thái: Official | AOSP", "official": true, "downloadUrl": "https://evolution-x.org", "xdaUrl": "https://thecustomrom.com/roms/evolution-x/brand/xiaomi" }
+                ],
+                "kernels": [],
+                "twrps": []
+            },
+            {
+                "id": "xia-mi11",
+                "brand": "xiaomi",
+                "series": "mi",
+                "name": "Xiaomi Mi 11",
+                "model": "venus",
+                "status": "Có ROM Official",
+                "stockUrl": "https://xmfirmwareupdater.com/",
+                "stockLabel": "Tải HyperOS/MIUI Stock (Xiaomi Firmware)",
+                "intro": "Xiaomi Mi 11 (Snapdragon 888) nhận bản Evolution X Android 17 mới nhất.",
+                "roms": [
+                    { "name": "Evolution X (Android 17) - Official", "meta": "Trạng thái: Official | Dec 2026", "official": true, "downloadUrl": "https://evolution-x.org", "xdaUrl": "https://thecustomrom.com/roms/evolution-x/brand/xiaomi" }
+                ],
+                "kernels": [],
+                "twrps": []
+            },
+            {
+                "id": "op-11",
+                "brand": "oneplus",
+                "series": "flagship",
+                "name": "OnePlus 11 5G",
+                "model": "salami",
+                "status": "Có ROM Official",
+                "stockUrl": "https://community.oneplus.com/",
+                "stockLabel": "OxygenOS Stock (OnePlus Community)",
+                "intro": "OnePlus 11 5G hỗ trợ crDroid 12 Android 16 Official kèm hướng dẫn flash đầy đủ.",
+                "roms": [
+                    { "name": "crDroid 12 (Android 16) - Official", "meta": "Trạng thái: Official | Hướng dẫn chi tiết", "official": true, "downloadUrl": "https://crdroid.net/salami/12", "xdaUrl": "https://crdroid.net/salami/12/install" }
+                ],
+                "kernels": [],
+                "twrps": []
+            },
+            {
+                "id": "op-7pro",
+                "brand": "oneplus",
+                "series": "flagship",
+                "name": "OnePlus 7 Pro",
+                "model": "guacamole",
+                "status": "Có TWRP Official",
+                "stockUrl": "https://community.oneplus.com/",
+                "stockLabel": "OxygenOS Stock (OnePlus Community)",
+                "intro": "OnePlus 7 Pro có TWRP 3.7.1_12-0 Official (.img & installer .zip).",
+                "roms": [],
+                "kernels": [],
+                "twrps": [
+                    { "name": "TWRP Recovery (Official) - guacamole", "meta": "Bản 3.7.1_12-0", "downloadUrl": "https://dl.twrp.me/guacamole/", "gitUrl": "https://dl.twrp.me/guacamole/" }
+                ]
+            },
+            {
+                "id": "pix-series",
+                "brand": "pixel",
+                "series": "pixel-series",
+                "name": "Google Pixel 7 / 8a / 9 Pro / 10 Fold",
+                "model": "cheetah / akita / caiman / rango",
+                "status": "Có ROM Official + Stock Google",
+                "stockUrl": "https://developers.google.com/android/images",
+                "stockLabel": "Factory Images (Google Developers)",
+                "intro": "Dòng Pixel luôn được hỗ trợ Android gốc (Factory Images) và các bản Custom ROM Official sớm nhất.",
+                "roms": [
+                    { "name": "crDroid 12 & 13 (Android 16 / 17) - Official", "meta": "Trạng thái: Official | AOSP", "official": true, "downloadUrl": "https://crdroid.net/downloads", "xdaUrl": "https://crdroid.net/rango/12" },
+                    { "name": "LineageOS Official", "meta": "Trạng thái: Official | AOSP", "official": true, "downloadUrl": "https://wiki.lineageos.org/devices/", "xdaUrl": "https://wiki.lineageos.org/" }
+                ],
+                "kernels": [],
+                "twrps": []
+            },
+            {
+                "id": "noth-1",
+                "brand": "nothing",
+                "series": "phone",
+                "name": "Nothing Phone (1) & (2)",
+                "model": "Spacewar / Pong",
+                "status": "Có ROM Official",
+                "stockUrl": "https://nothing.tech/",
+                "stockLabel": "NothingOS Official Portal",
+                "intro": "Nothing Phone (1) & (2) hỗ trợ crDroid 12 & 13 Official mượt mà, giữ tính năng đèn Glyph.",
+                "roms": [
+                    { "name": "crDroid 13 (Android 17) - Spacewar Official", "meta": "Maintainer: mysellysenpai | Nov 2026", "official": true, "downloadUrl": "https://crdroid.net/Spacewar/13", "xdaUrl": "https://crdroid.net/Spacewar/13/install" },
+                    { "name": "crDroid 12.12 (Android 16) - Pong Official", "meta": "Nothing Phone (2) | Official", "official": true, "downloadUrl": "https://crdroid.net/Pong/12", "xdaUrl": "https://xdaforums.com/t/rom-android-16-nothing-phone-1-crdroid-v12-x-official-monthly-stable.4768826/" }
+                ],
+                "kernels": [],
+                "twrps": []
+            }
+        ]
+    }
+    </script>
+
+    <script>
+        (function () {
+            const DATA_KEY = 'vpt_kk_data_v4';
+            const TERMS_KEY = 'vpt_kk_terms_accepted_v1';
+            const IS_LOCAL_OWNER = (window.location.protocol === 'file:');
+
+            function loadData() {
+                const embedded = JSON.parse(document.getElementById('vpt-initial-data').textContent);
+                if (IS_LOCAL_OWNER) {
+                    try {
+                        const saved = localStorage.getItem(DATA_KEY);
+                        if (saved) {
+                            const parsed = JSON.parse(saved);
+                            if (parsed && Array.isArray(parsed.brands) && Array.isArray(parsed.devices)) return parsed;
+                        }
+                    } catch (e) {}
+                }
+                return embedded;
+            }
+
+            function saveData() {
+                try { localStorage.setItem(DATA_KEY, JSON.stringify(state.data)); }
+                catch (e) { showToast('Bộ nhớ trình duyệt đầy, hãy Xuất index.html!', true); }
+            }
+
+            const state = {
+                data: loadData(),
+                activeBrand: 'samsung',
+                activeSeries: 'all',
+                searchQuery: '',
+                filterType: 'all',
+                isAdmin: IS_LOCAL_OWNER,
+                currentImageData: ''
+            };
+
+            const mainContainer = document.getElementById('directory');
+            const brandTabsEl = document.getElementById('brandTabs');
+            const seriesTabsEl = document.getElementById('seriesTabs');
+            const devicesGridEl = document.getElementById('devicesGrid');
+            const searchInputEl = document.getElementById('searchInput');
+            const searchClearEl = document.getElementById('searchClear');
+            const filterChipsEl = document.getElementById('filterChips');
+            const adminToolbar = document.getElementById('adminToolbar');
+            const addDeviceBtn = document.getElementById('addDeviceBtn');
+            const fsView = document.getElementById('deviceFullscreenView');
+            const fsContent = document.getElementById('fsContent');
+
+            function escapeHtml(str) {
+                return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function showToast(msg, isError = false) {
+                const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                toast.className = 'toast' + (isError ? ' error' : '');
+                toast.textContent = msg;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(30px)';
+                    toast.style.transition = 'all 0.25s ease';
+                    setTimeout(() => toast.remove(), 260);
+                }, 3200);
+            }
+
+            function openModal(id) { document.getElementById(id).classList.add('open'); }
+            function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+            // Terms & 5-second countdown gate
+            let termsCountdownTimer = null;
+            function initTermsGate(forceOpen = false) {
+                let accepted = false;
+                try { accepted = localStorage.getItem(TERMS_KEY) === 'true'; } catch (e) {}
+                if (accepted && !forceOpen) return;
+
+                const checkbox = document.getElementById('termsCheckbox');
+                const acceptBtn = document.getElementById('acceptTermsBtn');
+                checkbox.checked = accepted;
+                let secondsLeft = forceOpen && accepted ? 0 : 5;
+
+                function refreshBtn() {
+                    if (secondsLeft > 0) {
+                        acceptBtn.disabled = true;
+                        acceptBtn.textContent = `Vui lòng đọc điều khoản (${secondsLeft}s)...`;
+                    } else if (!checkbox.checked) {
+                        acceptBtn.disabled = true;
+                        acceptBtn.textContent = 'Hãy tick xác nhận ở trên để tiếp tục';
+                    } else {
+                        acceptBtn.disabled = false;
+                        acceptBtn.textContent = 'Tôi đã đọc đầy đủ và chấp nhận các điều kiện';
+                    }
+                }
+
+                clearInterval(termsCountdownTimer);
+                refreshBtn();
+                if (secondsLeft > 0) {
+                    termsCountdownTimer = setInterval(() => {
+                        secondsLeft--;
+                        refreshBtn();
+                        if (secondsLeft <= 0) clearInterval(termsCountdownTimer);
+                    }, 1000);
+                }
+
+                checkbox.onchange = refreshBtn;
+                acceptBtn.onclick = () => {
+                    if (secondsLeft > 0 || !checkbox.checked) return;
+                    try { localStorage.setItem(TERMS_KEY, 'true'); } catch (e) {}
+                    closeModal('termsModal');
+                    showToast('Chào mừng bạn đến với vpt.kk ROM Hub!');
+                };
+
+                openModal('termsModal');
+            }
+
+            document.getElementById('openTermsBtn').addEventListener('click', () => initTermsGate(true));
+
+            function animateCounter(el, target) {
+                let current = 0;
+                const step = Math.max(1, Math.ceil(target / 18));
+                const timer = setInterval(() => {
+                    current += step;
+                    if (current >= target) { el.textContent = target; clearInterval(timer); }
+                    else { el.textContent = current; }
+                }, 26);
+            }
+
+            function updateStats() {
+                let roms = 0, extras = 0;
+                state.data.devices.forEach(d => {
+                    roms += (d.roms || []).length;
+                    extras += (d.kernels || []).length + (d.twrps || []).length;
+                });
+                animateCounter(document.getElementById('statBrands'), state.data.brands.length);
+                animateCounter(document.getElementById('statDevices'), state.data.devices.length);
+                animateCounter(document.getElementById('statRoms'), roms);
+                animateCounter(document.getElementById('statExtras'), extras);
+            }
+
+            function updateAdminUI() {
+                adminToolbar.classList.toggle('visible', state.isAdmin);
+                addDeviceBtn.classList.toggle('visible', state.isAdmin);
+            }
+
+            function renderBrandTabs() {
+                brandTabsEl.innerHTML = '';
+                state.data.brands.forEach(brand => {
+                    const count = state.data.devices.filter(d => d.brand === brand.id).length;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'brand-tab' + (state.activeBrand === brand.id ? ' active' : '');
+                    btn.innerHTML = `<span>${escapeHtml(brand.icon || '📱')} ${escapeHtml(brand.name)}</span><span class="brand-count">${count}</span>`;
+                    btn.addEventListener('click', () => {
+                        state.activeBrand = brand.id;
+                        state.activeSeries = 'all';
+                        renderBrandTabs(); renderSeriesTabs(); renderDevices();
+                    });
+                    brandTabsEl.appendChild(btn);
+                });
+            }
+
+            function renderSeriesTabs() {
+                seriesTabsEl.innerHTML = '';
+                const brandObj = state.data.brands.find(b => b.id === state.activeBrand);
+                const allBtn = document.createElement('button');
+                allBtn.type = 'button';
+                allBtn.className = 'series-tab' + (state.activeSeries === 'all' ? ' active' : '');
+                allBtn.textContent = 'Tất cả';
+                allBtn.addEventListener('click', () => { state.activeSeries = 'all'; renderSeriesTabs(); renderDevices(); });
+                seriesTabsEl.appendChild(allBtn);
+
+                if (brandObj && Array.isArray(brandObj.series)) {
+                    brandObj.series.forEach(s => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'series-tab' + (state.activeSeries === s.id ? ' active' : '');
+                        btn.textContent = s.name;
+                        btn.addEventListener('click', () => { state.activeSeries = s.id; renderSeriesTabs(); renderDevices(); });
+                        seriesTabsEl.appendChild(btn);
+                    });
+                }
+            }
+
+            function getSeriesName(brandId, seriesId) {
+                const brand = state.data.brands.find(b => b.id === brandId);
+                if (!brand) return seriesId;
+                const s = (brand.series || []).find(item => item.id === seriesId);
+                return s ? s.name : seriesId;
+            }
+
+            function getDeviceImage(device) {
+                if (device.image) return device.image;
+                const map = state.data.brandImages || {};
+                return map[device.brand] || map.samsung || '';
+            }
+
+            function renderDevices() {
+                devicesGridEl.innerHTML = '';
+                const q = state.searchQuery.trim().toLowerCase();
+
+                const filtered = state.data.devices.filter(d => {
+                    if (!q && d.brand !== state.activeBrand) return false;
+                    if (!q && state.activeSeries !== 'all' && d.series !== state.activeSeries) return false;
+
+                    if (state.filterType === 'official' && !(d.roms || []).some(r => r.official)) return false;
+                    if (state.filterType === 'unofficial' && !(d.roms || []).some(r => !r.official)) return false;
+                    if (state.filterType === 'has-kernel' && (!d.kernels || d.kernels.length === 0)) return false;
+                    if (state.filterType === 'has-twrp' && (!d.twrps || d.twrps.length === 0)) return false;
+
+                    if (q) {
+                        const haystack = [
+                            d.name, d.model, d.status, d.brand,
+                            ...(d.roms || []).map(r => r.name + ' ' + r.meta),
+                            ...(d.kernels || []).map(k => k.name + ' ' + k.meta),
+                            ...(d.twrps || []).map(t => t.name + ' ' + t.meta)
+                        ].join(' ').toLowerCase();
+                        if (!haystack.includes(q)) return false;
+                    }
+                    return true;
+                });
+
+                if (filtered.length === 0) {
+                    devicesGridEl.innerHTML = `<div class="empty-state"><p style="font-size:1.1rem; color:#f8fafc; margin-bottom:6px;">Không tìm thấy thiết bị phù hợp</p><p style="font-size:0.86rem;">Hãy bấm <strong>💬 Phản hồi / Yêu cầu ROM</strong> để nhắn cho vpt.kk bổ sung nhé!</p></div>`;
+                    return;
+                }
+
+                filtered.forEach((device, idx) => {
+                    const block = document.createElement('article');
+                    block.className = 'device-block';
+                    block.style.animationDelay = `${Math.min(idx * 0.04, 0.32)}s`;
+
+                    block.addEventListener('mousemove', e => {
+                        const rect = block.getBoundingClientRect();
+                        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+                        block.style.setProperty('--mouse-x', `${x}px`);
+                        block.style.setProperty('--mouse-y', `${y}px`);
+                        block.style.transform = `translateY(-5px) rotateX(${((y / rect.height) - 0.5) * -5}deg) rotateY(${((x / rect.width) - 0.5) * 5}deg)`;
+                    });
+                    block.addEventListener('mouseleave', () => { block.style.transform = ''; });
+                    block.addEventListener('click', e => { if (!e.target.closest('[data-admin-action]')) openFullscreenDevice(device.id); });
+
+                    const imgSrc = getDeviceImage(device);
+                    const seriesLabel = getSeriesName(device.brand, device.series);
+
+                    block.innerHTML = `
+                        <div class="device-top">
+                            <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(device.name)}" class="device-thumb">
+                            <div class="device-title-wrap">
+                                <h3 class="device-name">${escapeHtml(device.name)}</h3>
+                                <span class="device-model">${escapeHtml(device.model)}</span>
+                                <div class="device-badges">
+                                    <span class="device-status">${escapeHtml(device.status)}</span>
+                                    <span class="series-badge">${escapeHtml(seriesLabel)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="device-admin-actions ${state.isAdmin ? 'visible' : ''}">
+                            <button type="button" class="mini-btn" data-admin-action="edit" data-id="${escapeHtml(device.id)}">✏️ Sửa</button>
+                            <button type="button" class="mini-btn" data-admin-action="delete" data-id="${escapeHtml(device.id)}">🗑️ Xóa</button>
+                        </div>
+                        <div class="card-summary">
+                            <span>💿 ${(device.roms || []).length} ROM • ⚡ ${(device.kernels || []).length} Kernel • 🛠️ ${(device.twrps || []).length} TWRP</span>
+                            <span class="open-detail-pill">Mở toàn màn →</span>
+                        </div>
+                    `;
+                    devicesGridEl.appendChild(block);
+                });
+            }
+
+            // Full-Screen Device Menu with Smooth Open & Close Transition
+            function openFullscreenDevice(deviceId) {
+                const device = state.data.devices.find(d => d.id === deviceId);
+                if (!device) return;
+                const imgSrc = getDeviceImage(device);
+                const seriesLabel = getSeriesName(device.brand, device.series);
+
+                document.getElementById('fsTopTitle').textContent = `${device.name} (${device.model})`;
+
+                const officialRoms = (device.roms || []).filter(r => r.official);
+                const unofficialRoms = (device.roms || []).filter(r => !r.official);
+
+                const renderRomCard = (r, isOfficial) => `
+                    <div class="card">
+                        <h4>
+                            <span>${escapeHtml(r.name)}</span>
+                            <span class="rom-tag ${isOfficial ? 'official' : 'unofficial'}">${isOfficial ? 'Official' : 'Unofficial / Port'}</span>
+                        </h4>
+                        ${r.meta ? `<p class="meta">${escapeHtml(r.meta)}</p>` : ''}
+                        <div class="card-links">
+                            ${r.downloadUrl ? `<a href="${escapeHtml(r.downloadUrl)}" target="_blank" rel="noopener" class="btn-rom">⬇️ Tải ROM</a>` : ''}
+                            ${r.xdaUrl ? `<a href="${escapeHtml(r.xdaUrl)}" target="_blank" rel="noopener" class="btn-xda">🔗 XDA / Nguồn</a>` : ''}
+                        </div>
+                    </div>
+                `;
+
+                const officialHtml = officialRoms.length
+                    ? officialRoms.map(r => renderRomCard(r, true)).join('')
+                    : `<div class="no-data">Chưa có bản ROM Official cho máy này.</div>`;
+
+                const unofficialHtml = unofficialRoms.length
+                    ? unofficialRoms.map(r => renderRomCard(r, false)).join('')
+                    : `<div class="no-data">Chưa có bản ROM Unofficial / Port cho máy này.</div>`;
+
+                const stockHtml = device.stockUrl ? `
+                    <div class="card">
+                        <h4>${escapeHtml(device.stockLabel || 'ROM Stock / Firmware Gốc')}</h4>
+                        <p class="meta">Dùng để quay về ROM gốc hãng hoặc cứu bootloop qua Odin / Fastboot.</p>
+                        <div class="card-links">
+                            <a href="${escapeHtml(device.stockUrl)}" target="_blank" rel="noopener" class="btn-stock">📦 Tải ROM Stock</a>
+                        </div>
+                    </div>
+                ` : `<div class="no-data">Chưa gắn link ROM Stock cho máy này.</div>`;
+
+                const kernels = device.kernels || [];
+                const kernelHtml = kernels.length ? kernels.map(k => `
+                    <div class="card kernel-card">
+                        <h4>${escapeHtml(k.name)}</h4>
+                        ${k.meta ? `<p class="meta">${escapeHtml(k.meta)}</p>` : ''}
+                        <div class="card-links">
+                            ${k.downloadUrl ? `<a href="${escapeHtml(k.downloadUrl)}" target="_blank" rel="noopener" class="btn-kernel">⚡ Tải Kernel</a>` : ''}
+                            ${k.xdaUrl ? `<a href="${escapeHtml(k.xdaUrl)}" target="_blank" rel="noopener" class="btn-xda">🔗 XDA / GitHub</a>` : ''}
+                        </div>
+                    </div>
+                `).join('') : `<div class="no-data">Chưa có Custom Kernel riêng cho máy này (dùng kernel mặc định đi kèm ROM).</div>`;
+
+                const twrps = device.twrps || [];
+                const twrpHtml = twrps.length ? twrps.map(t => `
+                    <div class="card twrp-card">
+                        <h4>${escapeHtml(t.name)}</h4>
+                        ${t.meta ? `<p class="meta">${escapeHtml(t.meta)}</p>` : ''}
+                        <div class="card-links">
+                            ${t.downloadUrl ? `<a href="${escapeHtml(t.downloadUrl)}" target="_blank" rel="noopener" class="btn-twrp">⬇️ Tải TWRP</a>` : ''}
+                            ${t.gitUrl ? `<a href="${escapeHtml(t.gitUrl)}" target="_blank" rel="noopener" class="btn-git">💻 GitHub / Hướng dẫn</a>` : ''}
+                        </div>
+                    </div>
+                `).join('') : `<div class="no-data">Chưa có link TWRP riêng (có thể dùng Recovery đi kèm ROM).</div>`;
+
+                fsContent.innerHTML = `
+                    <div class="fs-left">
+                        <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(device.name)}" class="fs-hero-img">
+                        <div class="fs-intro-box">
+                            <h3>📱 Giới thiệu thiết bị & ROM</h3>
+                            <p style="margin-bottom:10px;"><strong>Model:</strong> <code>${escapeHtml(device.model)}</code> • <strong>Mục:</strong> ${escapeHtml(seriesLabel)}</p>
+                            <p>${escapeHtml(device.intro || 'Tổng hợp ROM và Recovery cho thiết bị này. Luôn sao lưu dữ liệu trước khi flash.')}</p>
+                        </div>
+                    </div>
+                    <div class="fs-right">
+                        <div class="fs-section">
+                            <div class="fs-section-title">💿 Kho ROM (Chính thức • Không chính thức • Stock SamFW)</div>
+                            <div class="fs-sub-title">✅ Hỗ trợ chính thức (Official)</div>
+                            ${officialHtml}
+                            <div class="fs-sub-title">🧪 Không chính thức / Port (Unofficial)</div>
+                            ${unofficialHtml}
+                            <div class="fs-sub-title">📦 ROM Stock (Firmware Gốc)</div>
+                            ${stockHtml}
+                        </div>
+
+                        <div class="fs-section">
+                            <div class="fs-section-title">⚡ Custom Kernel</div>
+                            ${kernelHtml}
+                            <div class="kernel-guide">
+                                <strong>🧠 Kernel là gì & công dụng:</strong> Kernel là cầu nối giữa phần cứng (CPU, GPU, màn hình, pin) và hệ điều hành Android. Flash <strong>Custom Kernel</strong> (như Prime Kernel, Nova Kernel) giúp tối ưu hiệu năng/pin, mở khóa <strong>KernelSU</strong> (root ẩn sạch), hỗ trợ SUSFS, hoặc tinh chỉnh xung nhịp.<br>
+                                <strong>⚠️ Nếu xảy ra sự cố:</strong> Flash sai Kernel không tương thích phiên bản Android/OneUI có thể gây <em>bootloop, mất Wi-Fi hoặc liệt cảm ứng</em>. Cách xử lý nhanh: vào lại TWRP, flash lại file <code>boot.img</code> gốc đã backup hoặc dirty-flash lại file ZIP của ROM đang dùng.
+                            </div>
+                        </div>
+
+                        <div class="fs-section">
+                            <div class="fs-section-title">🛠️ TWRP / Recovery</div>
+                            ${twrpHtml}
+                        </div>
+
+                        <div class="fs-section">
+                            <div class="fs-section-title">🚨 Báo link hỏng hoặc góp ý riêng cho máy này</div>
+                            <form id="fsFeedbackForm">
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Tên của bạn *</label><input type="text" id="fsFbSender" class="form-control" placeholder="VD: Nam, Hung..." required></div>
+                                    <div class="form-group">
+                                        <label>Loại báo cáo</label>
+                                        <select id="fsFbType" class="form-control">
+                                            <option value="Báo link hỏng (${escapeHtml(device.name)})">Báo link tải bị hỏng</option>
+                                            <option value="Lỗi ROM/Kernel (${escapeHtml(device.name)})">Lỗi khi flash ROM / Kernel</option>
+                                            <option value="Góp ý link mới (${escapeHtml(device.name)})">Gửi link mới cho vpt.kk</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group"><label>Nội dung chi tiết *</label><textarea id="fsFbMsg" class="form-control" placeholder="Mô tả lỗi hoặc dán link mới..." required></textarea></div>
+                                <button type="submit" class="tool-btn primary">📨 Gửi phản hồi</button>
+                            </form>
+                        </div>
+
+                        <div class="disclaimer-box">
+                            <h4>⚠️ Miễn trừ trách nhiệm (Disclaimer - XDA / GitHub Standard)</h4>
+                            <p>Mọi bản ROM, Custom Kernel và TWRP được tổng hợp tại đây chỉ phục vụ mục đích chia sẻ kỹ thuật. Bạn tự chịu hoàn toàn rủi ro khi unlock bootloader và flash hệ thống.</p>
+                            <div class="disclaimer-quote">"Your warranty is now void. We are not responsible for bricked devices, dead SD cards, thermonuclear war, or you getting fired because the alarm app failed. Please do some research if you have any concerns before flashing. YOU are choosing to make these modifications!"</div>
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById('fsFeedbackForm').addEventListener('submit', e => {
+                    e.preventDefault();
+                    submitFeedback(
+                        document.getElementById('fsFbSender').value.trim(),
+                        `${device.name} (${device.model})`,
+                        document.getElementById('fsFbType').value,
+                        document.getElementById('fsFbMsg').value.trim()
+                    );
+                    e.target.reset();
+                });
+
+                mainContainer.classList.add('blurred');
+                fsView.classList.add('open');
+                requestAnimationFrame(() => requestAnimationFrame(() => fsView.classList.add('visible')));
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeFullscreenDevice() {
+                fsView.classList.remove('visible');
+                mainContainer.classList.remove('blurred');
+                setTimeout(() => {
+                    fsView.classList.remove('open');
+                    document.body.style.overflow = '';
+                }, 360);
+            }
+
+            document.getElementById('fsBackBtn').addEventListener('click', closeFullscreenDevice);
+
+            // Admin actions on Grid (Local Owner Only)
+            devicesGridEl.addEventListener('click', e => {
+                const btn = e.target.closest('[data-admin-action]');
+                if (!btn || !state.isAdmin) return;
+                e.stopPropagation();
+                const action = btn.dataset.adminAction;
+                const id = btn.dataset.id;
+                const device = state.data.devices.find(d => d.id === id);
+                if (!device) return;
+                if (action === 'edit') openDeviceModal(device);
+                if (action === 'delete') {
+                    state.data.devices = state.data.devices.filter(d => d.id !== id);
+                    saveData(); renderAll(); showToast(`Đã xóa ${device.name}`);
+                }
+            });
+
+            function renderAll() { updateStats(); updateAdminUI(); renderBrandTabs(); renderSeriesTabs(); renderDevices(); }
+
+            searchInputEl.addEventListener('input', e => { state.searchQuery = e.target.value; searchClearEl.classList.toggle('visible', state.searchQuery.length > 0); renderDevices(); });
+            searchClearEl.addEventListener('click', () => { state.searchQuery = ''; searchInputEl.value = ''; searchClearEl.classList.remove('visible'); renderDevices(); });
+            filterChipsEl.addEventListener('click', e => {
+                const chip = e.target.closest('.filter-chip'); if (!chip) return;
+                filterChipsEl.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active'); state.filterType = chip.dataset.filter; renderDevices();
+            });
+
+            async function submitFeedback(sender, device, type, message) {
+                const webhookUrl = state.data.webhookUrl || '';
+                if (webhookUrl && webhookUrl.startsWith('https://')) {
+                    try {
+                        await fetch(webhookUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ content: `📩 **Phản hồi từ ${sender}**\n📱 Máy: ${device}\n🏷️ Loại: ${type}\n💬 Nội dung: ${message}`, name: sender, device, type, message })
+                        });
+                    } catch (err) {}
+                }
+                showToast('Đã gửi phản hồi cho vpt.kk!');
+            }
+
+            document.getElementById('openFeedbackBtn').addEventListener('click', () => openModal('feedbackModal'));
+            document.getElementById('feedbackForm').addEventListener('submit', e => {
+                e.preventDefault();
+                submitFeedback(document.getElementById('fbSender').value.trim(), document.getElementById('fbDevice').value.trim(), document.getElementById('fbType').value, document.getElementById('fbMessage').value.trim());
+                e.target.reset(); closeModal('feedbackModal');
+            });
+
+            // Local Owner Add/Edit Modal
+            const deviceBrandSelect = document.getElementById('deviceBrandSelect');
+            const deviceSeriesSelect = document.getElementById('deviceSeriesSelect');
+            const customBrandGroup = document.getElementById('customBrandGroup');
+            const customSeriesGroup = document.getElementById('customSeriesGroup');
+            const romEntriesContainer = document.getElementById('romEntriesContainer');
+            const kernelEntriesContainer = document.getElementById('kernelEntriesContainer');
+            const twrpEntriesContainer = document.getElementById('twrpEntriesContainer');
+
+            function populateBrandOptions(selectedBrand) {
+                deviceBrandSelect.innerHTML = '';
+                state.data.brands.forEach(b => {
+                    const opt = document.createElement('option'); opt.value = b.id; opt.textContent = `${b.icon || '📱'} ${b.name}`;
+                    deviceBrandSelect.appendChild(opt);
+                });
+                const newOpt = document.createElement('option'); newOpt.value = '__new__'; newOpt.textContent = '➕ Thêm hãng mới...';
+                deviceBrandSelect.appendChild(newOpt);
+                deviceBrandSelect.value = selectedBrand || state.activeBrand;
+                customBrandGroup.style.display = deviceBrandSelect.value === '__new__' ? 'flex' : 'none';
+                populateSeriesOptions(deviceBrandSelect.value);
+            }
+
+            function populateSeriesOptions(brandId, selectedSeries) {
+                deviceSeriesSelect.innerHTML = '';
+                const brand = state.data.brands.find(b => b.id === brandId);
+                if (brand && Array.isArray(brand.series)) {
+                    brand.series.forEach(s => { const opt = document.createElement('option'); opt.value = s.id; opt.textContent = s.name; deviceSeriesSelect.appendChild(opt); });
+                }
+                const newOpt = document.createElement('option'); newOpt.value = '__new__'; newOpt.textContent = '➕ Thêm dòng mới...';
+                deviceSeriesSelect.appendChild(newOpt);
+                if (selectedSeries && Array.from(deviceSeriesSelect.options).some(o => o.value === selectedSeries)) deviceSeriesSelect.value = selectedSeries;
+                else if (state.activeSeries !== 'all' && Array.from(deviceSeriesSelect.options).some(o => o.value === state.activeSeries)) deviceSeriesSelect.value = state.activeSeries;
+                customSeriesGroup.style.display = deviceSeriesSelect.value === '__new__' ? 'flex' : 'none';
+            }
+
+            deviceBrandSelect.addEventListener('change', () => { customBrandGroup.style.display = deviceBrandSelect.value === '__new__' ? 'flex' : 'none'; populateSeriesOptions(deviceBrandSelect.value); });
+            deviceSeriesSelect.addEventListener('change', () => { customSeriesGroup.style.display = deviceSeriesSelect.value === '__new__' ? 'flex' : 'none'; });
+
+            function createRomRow(rom = {}) {
+                const row = document.createElement('div'); row.className = 'entry-row rom-entry-row';
+                row.innerHTML = `
+                    <div class="entry-row-grid">
+                        <div class="form-group"><label>Tên ROM *</label><input type="text" class="form-control rom-name" value="${escapeHtml(rom.name || '')}"></div>
+                        <div class="form-group"><label>Loại hỗ trợ</label><select class="form-control rom-official"><option value="true" ${rom.official ? 'selected' : ''}>Official (Chính thức)</option><option value="false" ${!rom.official ? 'selected' : ''}>Unofficial / Port</option></select></div>
+                        <div class="form-group"><label>Ghi chú / Base</label><input type="text" class="form-control rom-meta" value="${escapeHtml(rom.meta || '')}"></div>
+                        <div class="form-group"><label>Link tải ROM</label><input type="url" class="form-control rom-dl" value="${escapeHtml(rom.downloadUrl || '')}"></div>
+                        <div class="form-group full"><label>Link XDA / Nguồn</label><input type="url" class="form-control rom-xda" value="${escapeHtml(rom.xdaUrl || '')}"></div>
+                    </div>
+                    <button type="button" class="remove-entry-btn">Xóa mục ROM</button>
+                `;
+                row.querySelector('.remove-entry-btn').addEventListener('click', () => row.remove());
+                romEntriesContainer.appendChild(row);
+            }
+
+            function createKernelRow(k = {}) {
+                const row = document.createElement('div'); row.className = 'entry-row kernel-entry-row';
+                row.innerHTML = `
+                    <div class="entry-row-grid">
+                        <div class="form-group"><label>Tên Kernel *</label><input type="text" class="form-control kernel-name" value="${escapeHtml(k.name || '')}"></div>
+                        <div class="form-group"><label>Tính năng / Ghi chú</label><input type="text" class="form-control kernel-meta" value="${escapeHtml(k.meta || '')}"></div>
+                        <div class="form-group"><label>Link tải Kernel</label><input type="url" class="form-control kernel-dl" value="${escapeHtml(k.downloadUrl || '')}"></div>
+                        <div class="form-group"><label>Link XDA / GitHub</label><input type="url" class="form-control kernel-xda" value="${escapeHtml(k.xdaUrl || '')}"></div>
+                    </div>
+                    <button type="button" class="remove-entry-btn">Xóa mục Kernel</button>
+                `;
+                row.querySelector('.remove-entry-btn').addEventListener('click', () => row.remove());
+                kernelEntriesContainer.appendChild(row);
+            }
+
+            function createTwrpRow(t = {}) {
+                const row = document.createElement('div'); row.className = 'entry-row twrp-entry-row';
+                row.innerHTML = `
+                    <div class="entry-row-grid">
+                        <div class="form-group"><label>Tên TWRP *</label><input type="text" class="form-control twrp-name" value="${escapeHtml(t.name || '')}"></div>
+                        <div class="form-group"><label>Ghi chú</label><input type="text" class="form-control twrp-meta" value="${escapeHtml(t.meta || '')}"></div>
+                        <div class="form-group"><label>Link tải TWRP</label><input type="url" class="form-control twrp-dl" value="${escapeHtml(t.downloadUrl || '')}"></div>
+                        <div class="form-group"><label>Link GitHub / Hướng dẫn</label><input type="url" class="form-control twrp-git" value="${escapeHtml(t.gitUrl || '')}"></div>
+                    </div>
+                    <button type="button" class="remove-entry-btn">Xóa mục TWRP</button>
+                `;
+                row.querySelector('.remove-entry-btn').addEventListener('click', () => row.remove());
+                twrpEntriesContainer.appendChild(row);
+            }
+
+            function setModalImage(src) {
+                state.currentImageData = src || '';
+                const wrap = document.getElementById('imagePreviewWrap');
+                const img = document.getElementById('deviceImagePreview');
+                if (state.currentImageData) { img.src = state.currentImageData; wrap.style.display = 'flex'; }
+                else { img.src = ''; wrap.style.display = 'none'; }
+            }
+
+            function openDeviceModal(device = null) {
+                document.getElementById('deviceModalTitle').textContent = device ? `✏️ Sửa: ${device.name}` : '➕ Tạo máy mới cho menu';
+                document.getElementById('editDeviceId').value = device ? device.id : '';
+                document.getElementById('deviceNameInput').value = device ? device.name : '';
+                document.getElementById('deviceModelInput').value = device ? device.model : '';
+                document.getElementById('deviceStatusInput').value = device ? device.status : 'Có ROM + TWRP';
+                document.getElementById('deviceStockUrlInput').value = device ? (device.stockUrl || '') : '';
+                document.getElementById('deviceIntroInput').value = device ? (device.intro || '') : '';
+                document.getElementById('deviceImageUrl').value = (device && device.image && !device.image.startsWith('data:')) ? device.image : '';
+                setModalImage(device ? device.image : '');
+                populateBrandOptions(device ? device.brand : state.activeBrand);
+                if (device) populateSeriesOptions(device.brand, device.series);
+                romEntriesContainer.innerHTML = ''; kernelEntriesContainer.innerHTML = ''; twrpEntriesContainer.innerHTML = '';
+                if (device && (device.roms || []).length) device.roms.forEach(r => createRomRow(r)); else createRomRow({});
+                if (device && (device.kernels || []).length) device.kernels.forEach(k => createKernelRow(k));
+                if (device && (device.twrps || []).length) device.twrps.forEach(t => createTwrpRow(t)); else if (!device) createTwrpRow({});
+                openModal('deviceModal');
+            }
+
+            addDeviceBtn.addEventListener('click', () => openDeviceModal(null));
+            document.getElementById('toolbarAddDeviceBtn').addEventListener('click', () => openDeviceModal(null));
+            document.getElementById('addRomRowBtn').addEventListener('click', () => createRomRow({}));
+            document.getElementById('addKernelRowBtn').addEventListener('click', () => createKernelRow({}));
+            document.getElementById('addTwrpRowBtn').addEventListener('click', () => createTwrpRow({}));
+
+            const imageDropZone = document.getElementById('imageDropZone');
+            const deviceImageFile = document.getElementById('deviceImageFile');
+            const deviceImageUrl = document.getElementById('deviceImageUrl');
+
+            function handleImageFile(file) {
+                if (!file || !file.type.startsWith('image/')) return;
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxDim = 380;
+                        let w = img.width, h = img.height;
+                        if (w > maxDim || h > maxDim) { const r = Math.min(maxDim / w, maxDim / h); w = Math.round(w * r); h = Math.round(h * r); }
+                        const c = document.createElement('canvas'); c.width = w; c.height = h;
+                        c.getContext('2d').drawImage(img, 0, 0, w, h);
+                        setModalImage(c.toDataURL('image/jpeg', 0.84));
+                        deviceImageUrl.value = '';
+                        showToast('Đã chèn ảnh thiết bị!');
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            imageDropZone.addEventListener('click', e => { if (e.target.id !== 'clearImageBtn') deviceImageFile.click(); });
+            deviceImageFile.addEventListener('change', e => { if (e.target.files[0]) handleImageFile(e.target.files[0]); });
+            imageDropZone.addEventListener('dragover', e => { e.preventDefault(); imageDropZone.classList.add('dragover'); });
+            imageDropZone.addEventListener('dragleave', () => imageDropZone.classList.remove('dragover'));
+            imageDropZone.addEventListener('drop', e => { e.preventDefault(); imageDropZone.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]); });
+            document.addEventListener('paste', e => {
+                if (!document.getElementById('deviceModal').classList.contains('open')) return;
+                const items = (e.clipboardData || {}).items || [];
+                for (let i = 0; i < items.length; i++) { if (items[i].type.indexOf('image') !== -1) { handleImageFile(items[i].getAsFile()); e.preventDefault(); break; } }
+            });
+            deviceImageUrl.addEventListener('input', e => { if (e.target.value.trim()) setModalImage(e.target.value.trim()); });
+            document.getElementById('clearImageBtn').addEventListener('click', e => { e.stopPropagation(); deviceImageFile.value = ''; deviceImageUrl.value = ''; setModalImage(''); });
+
+            document.getElementById('deviceForm').addEventListener('submit', e => {
+                e.preventDefault();
+                let brandId = deviceBrandSelect.value;
+                if (brandId === '__new__') {
+                    const nb = document.getElementById('customBrandInput').value.trim(); if (!nb) return;
+                    brandId = nb.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                    if (!state.data.brands.some(b => b.id === brandId)) state.data.brands.push({ id: brandId, name: nb, icon: '📱', series: [] });
+                }
+                let seriesId = deviceSeriesSelect.value;
+                if (seriesId === '__new__') {
+                    const ns = document.getElementById('customSeriesInput').value.trim(); if (!ns) return;
+                    seriesId = ns.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                    const bObj = state.data.brands.find(b => b.id === brandId);
+                    if (bObj && !bObj.series.some(s => s.id === seriesId)) bObj.series.push({ id: seriesId, name: ns });
+                }
+
+                const roms = [];
+                document.querySelectorAll('.rom-entry-row').forEach(row => {
+                    const name = row.querySelector('.rom-name').value.trim();
+                    if (name) roms.push({ name, official: row.querySelector('.rom-official').value === 'true', meta: row.querySelector('.rom-meta').value.trim(), downloadUrl: row.querySelector('.rom-dl').value.trim(), xdaUrl: row.querySelector('.rom-xda').value.trim() });
+                });
+                const kernels = [];
+                document.querySelectorAll('.kernel-entry-row').forEach(row => {
+                    const name = row.querySelector('.kernel-name').value.trim();
+                    if (name) kernels.push({ name, meta: row.querySelector('.kernel-meta').value.trim(), downloadUrl: row.querySelector('.kernel-dl').value.trim(), xdaUrl: row.querySelector('.kernel-xda').value.trim() });
+                });
+                const twrps = [];
+                document.querySelectorAll('.twrp-entry-row').forEach(row => {
+                    const name = row.querySelector('.twrp-name').value.trim();
+                    if (name) twrps.push({ name, meta: row.querySelector('.twrp-meta').value.trim(), downloadUrl: row.querySelector('.twrp-dl').value.trim(), gitUrl: row.querySelector('.twrp-git').value.trim() });
+                });
+
+                const editId = document.getElementById('editDeviceId').value;
+                const payload = {
+                    id: editId || ('dev-' + Date.now()), brand: brandId, series: seriesId,
+                    name: document.getElementById('deviceNameInput').value.trim(),
+                    model: document.getElementById('deviceModelInput').value.trim(),
+                    status: document.getElementById('deviceStatusInput').value.trim() || 'Có ROM + TWRP',
+                    stockUrl: document.getElementById('deviceStockUrlInput').value.trim(),
+                    intro: document.getElementById('deviceIntroInput').value.trim(),
+                    image: state.currentImageData, roms, kernels, twrps
+                };
+                if (editId) { const idx = state.data.devices.findIndex(d => d.id === editId); if (idx !== -1) state.data.devices[idx] = payload; }
+                else { state.data.devices.unshift(payload); }
+                state.activeBrand = brandId; state.activeSeries = seriesId;
+                saveData(); closeModal('deviceModal'); renderAll(); showToast('Đã lưu thiết bị vào đúng menu!');
+            });
+
+            document.getElementById('exportHtmlBtn').addEventListener('click', () => {
+                const cloneDoc = document.documentElement.cloneNode(true);
+                cloneDoc.querySelector('#vpt-initial-data').textContent = '\n    ' + JSON.stringify(state.data, null, 4) + '\n    ';
+                const tb = cloneDoc.querySelector('#adminToolbar'); if (tb) tb.classList.remove('visible');
+                const ab = cloneDoc.querySelector('#addDeviceBtn'); if (ab) ab.classList.remove('visible');
+                const htmlContent = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a'); a.href = url; a.download = 'index.html'; a.click();
+                URL.revokeObjectURL(url);
+                showToast('Đã tải index.html mới — sẵn sàng up lên GitHub!');
+            });
+
+            document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+            document.querySelectorAll('.modal-backdrop').forEach(b => {
+                if (b.id === 'termsModal') return;
+                b.addEventListener('click', e => { if (e.target === b) b.classList.remove('open'); });
+            });
+
+            const scrollTopBtn = document.getElementById('scrollTopBtn');
+            window.addEventListener('scroll', () => {
+                document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20);
+                scrollTopBtn.classList.toggle('visible', window.scrollY > 360);
+            });
+            scrollTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+            // Magnetic Repulsion Field + Glowing Cyber Nodes (particles dodge cursor smoothly)
+            const canvas = document.getElementById('particleCanvas'); const ctx = canvas.getContext('2d');
+            let width = 0, height = 0;
+            const mouse = { x: -9999, y: -9999, smoothX: -9999, smoothY: -9999, active: false };
+            const particles = [];
+            const palette = ['0, 255, 204', '59, 130, 246', '139, 92, 246'];
+
+            function resizeCanvas() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeCanvas);
+            window.addEventListener('mousemove', e => {
+                mouse.x = e.clientX; mouse.y = e.clientY;
+                if (!mouse.active) { mouse.smoothX = e.clientX; mouse.smoothY = e.clientY; mouse.active = true; }
+            });
+            window.addEventListener('mouseleave', () => { mouse.active = false; mouse.x = -9999; mouse.y = -9999; });
+            resizeCanvas();
+
+            const count = Math.min(95, Math.max(45, Math.floor(window.innerWidth / 14)));
+            for (let i = 0; i < count; i++) {
+                const baseVx = (Math.random() - 0.5) * 0.55;
+                const baseVy = (Math.random() - 0.5) * 0.55;
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    vx: baseVx,
+                    vy: baseVy,
+                    baseVx,
+                    baseVy,
+                    size: Math.random() * 2.4 + 1.2,
+                    color: palette[i % palette.length],
+                    shape: i % 5 === 0 ? 'ring' : (i % 7 === 0 ? 'diamond' : 'dot'),
+                    dodgeGlow: 0
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+
+                if (mouse.active) {
+                    mouse.smoothX += (mouse.x - mouse.smoothX) * 0.16;
+                    mouse.smoothY += (mouse.y - mouse.smoothY) * 0.16;
+                    const aura = ctx.createRadialGradient(mouse.smoothX, mouse.smoothY, 0, mouse.smoothX, mouse.smoothY, 175);
+                    aura.addColorStop(0, 'rgba(0, 255, 204, 0.13)');
+                    aura.addColorStop(0.5, 'rgba(59, 130, 246, 0.05)');
+                    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                    ctx.fillStyle = aura;
+                    ctx.beginPath();
+                    ctx.arc(mouse.smoothX, mouse.smoothY, 175, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+
+                    // Smooth spring repulsion away from mouse cursor
+                    if (mouse.active) {
+                        const dxm = p.x - mouse.smoothX;
+                        const dym = p.y - mouse.smoothY;
+                        const distM = Math.sqrt(dxm * dxm + dym * dym);
+                        const repelRadius = 175;
+                        if (distM < repelRadius && distM > 0.5) {
+                            const force = Math.pow((repelRadius - distM) / repelRadius, 1.6) * 2.8;
+                            p.vx += (dxm / distM) * force;
+                            p.vy += (dym / distM) * force;
+                            p.dodgeGlow = Math.min(1, p.dodgeGlow + 0.18);
+                        } else {
+                            p.dodgeGlow *= 0.93;
+                        }
+                    } else {
+                        p.dodgeGlow *= 0.93;
+                    }
+
+                    // Smoothly relax velocity back to natural drift
+                    p.vx += (p.baseVx - p.vx) * 0.045;
+                    p.vy += (p.baseVy - p.vy) * 0.045;
+                    p.x += p.vx;
+                    p.y += p.vy;
+
+                    if (p.x < -10) p.x = width + 10;
+                    if (p.x > width + 10) p.x = -10;
+                    if (p.y < -10) p.y = height + 10;
+                    if (p.y > height + 10) p.y = -10;
+
+                    const alpha = 0.45 + p.dodgeGlow * 0.55;
+                    const drawSize = p.size + p.dodgeGlow * 2.1;
+
+                    ctx.fillStyle = `rgba(${p.color}, ${alpha})`;
+                    ctx.strokeStyle = `rgba(${p.color}, ${alpha})`;
+
+                    if (p.shape === 'ring') {
+                        ctx.lineWidth = 1.4;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, drawSize * 1.4, 0, Math.PI * 2);
+                        ctx.stroke();
+                    } else if (p.shape === 'diamond') {
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(Math.PI / 4);
+                        ctx.fillRect(-drawSize, -drawSize, drawSize * 2, drawSize * 2);
+                        ctx.restore();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, drawSize, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const p2 = particles[j];
+                        const dx = p.x - p2.x, dy = p.y - p2.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < 130) {
+                            const lineAlpha = (1 - dist / 130) * (0.16 + (p.dodgeGlow + p2.dodgeGlow) * 0.14);
+                            ctx.strokeStyle = `rgba(${p.color}, ${lineAlpha})`;
+                            ctx.lineWidth = 1;
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.stroke();
+                        }
+                    }
+                }
+                requestAnimationFrame(animate);
+            }
+            animate();
+
+            renderAll();
+            initTermsGate(false);
+        })();
+    </script>
+</body>
+</html>
